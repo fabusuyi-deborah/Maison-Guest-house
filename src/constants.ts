@@ -1,0 +1,1 @@
+export const BOOKING_CODE = "MS-2026-0421-AH"

@@ -68,39 +68,6 @@ export const infoCardsData: InfoCardsData[] = [
   }
 ]
 
-
-// Receipt Card
-export interface ReceiptLineItem {
-  label: string;
-  price: string;
-}
-
-export interface ReceiptData {
-  receiptNumberLine1: string;     
-  receiptNumberLine2: string;     
-  checkIn: { date: string; day: string; time: string };   
-  checkOut: { date: string; day: string; time: string }; 
-  lineItems: ReceiptLineItem[];
-  total: string;               
-  paymentMethod: string;       
-  currency: string;        
-}
-
-export const receiptData: ReceiptData = {
-  receiptNumberLine1: "MS-2026",
-  receiptNumberLine2: "0421-AH",
-  checkIn: { date: "25 Apr", day: "Saturday", time: "15:00" },
-  checkOut: { date: "29 Apr", day: "Wednesday", time: "11:00" },
-  lineItems: [
-    { label: "Room · La Garrigue × 4 nights", price: "€ 620.00" },
-    { label: "Breakfast × 2 guests", price: "€ 96.00" },
-    { label: "Tourist tax", price: "€ 14.40" },
-  ],
-  total: "€ 730.40",
-  paymentMethod: "WISE",
-  currency: "GBP",
-}
-
 //Navbar
 export interface NavItem {
   icon: string;

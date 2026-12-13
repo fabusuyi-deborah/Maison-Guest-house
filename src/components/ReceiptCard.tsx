@@ -6,9 +6,7 @@ import {
   formatTime,
   formatWeekday,
 } from "../utils/format"
-
-// Temporary: later this will come from the URL or the logged-in guest
-const BOOKING_CODE = "MS-2026-0421-AH"
+import { BOOKING_CODE } from "../constants"
 
 const ReceiptCard = () => {
   const { data: booking, isLoading, isError } = useGetBookingQuery(BOOKING_CODE)
