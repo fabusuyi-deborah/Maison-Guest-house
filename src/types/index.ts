@@ -202,20 +202,6 @@ export function extractIngredients(meal: MealDetail): Ingredient[] {
   return ingredients;
 }
 
-// Message Page 
-export interface Message {
-  id: string;
-  sender: "guest" | "host";
-  text: string;
-  timestamp: string;
-}
-
-export const initialMessages: Message[] = [
-  { id: "1", sender: "host", text: "Bonjour Lucia! Just confirming your check-in for the 25th — let me know if you need anything before you arrive.", timestamp: "Yesterday, 14:20" },
-  { id: "2", sender: "guest", text: "Hi Margaux! Just one question — is the terrace accessible in the evening?", timestamp: "Yesterday, 15:02" },
-  { id: "3", sender: "host", text: "Absolutely, anytime you like. There's a light switch just inside the kitchen door.", timestamp: "Yesterday, 15:10" },
-]
-
 export interface AroundTownPlace {
   id: number;
   name: string;
