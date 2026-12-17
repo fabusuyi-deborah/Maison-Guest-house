@@ -45,7 +45,9 @@ const MessagesPage = () => {
     return () => clearTimeout(timer);
   }, [sentId]);
 
-  const isTyping = sentId !== null;
+  // Show "typing" from the moment Send is pressed, not only after the POST
+  // returns.
+  const isTyping = isSending || sentId !== null;
 
   const isBusy = isSending || isTyping;
 
@@ -59,12 +61,13 @@ const MessagesPage = () => {
     if (body === "" || isBusy) return;
 
     setSendError("");
+    setInputText(""); // clear right away; the message already shows optimistically
 
     try {
       const saved = await sendMessage({ code: BOOKING_CODE, body }).unwrap();
-      setInputText("");
       setSentId(saved.id);
     } catch {
+      if (!text) setInputText(body); // give typed text back so it can be resent
       setSendError("Your message couldn't be sent. Please try again.");
     }
   };

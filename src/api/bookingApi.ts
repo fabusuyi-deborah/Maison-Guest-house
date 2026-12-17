@@ -49,6 +49,27 @@
           method: "POST",
           body: { body },
         }),
+        // Optimistic update: show the guest's message right away instead of
+        // waiting for the POST + refetch. The refetch triggered by
+        // invalidatesTags then replaces it with the real saved message.
+        async onQueryStarted({ code, body }, { dispatch, queryFulfilled }) {
+          const patch = dispatch(
+            bookingApi.util.updateQueryData("getMessages", code, (draft) => {
+              draft.push({
+                id: -Date.now(), // temporary id, never clashes with real ones
+                sender: "guest",
+                body,
+                createdAt: new Date().toISOString(),
+                bookingId: 0, // placeholder until the server's copy arrives
+              });
+            })
+          );
+          try {
+            await queryFulfilled;
+          } catch {
+            patch.undo(); // sending failed: remove the temporary message
+          }
+        },
         invalidatesTags: ["Messages"],
   }),
     }),
