@@ -1,7 +1,6 @@
 import { useState } from "react";
 import mapIllustration from "../assets/images/around-town-map.svg"
-import { aroundTownPlaces } from "../types";
-import type { AroundTownPlace } from "../types";
+import { useGetPlacesQuery, type PlaceCategory } from "../api/bookingApi";
 import { Link } from "react-router-dom";
 
 type Category = "all" | "eat" | "swim" | "walk";
@@ -13,21 +12,26 @@ const categoryLabels: Record<Category, string> = {
   walk: "Walk & explore",
 };
 
-const categoryColor = (category: AroundTownPlace["category"]): string => {
+const categoryColor = (category: PlaceCategory): string => {
   if (category === "eat") return "bg-terracotta-600";
   if (category === "swim") return "bg-blue-500";
   return "bg-sun-500";
 };
 
 const AroundTownPage = () => {
-  const [activeCategory, setActiveCategory] = useState<Category>("all");
-  const [selectedId, setSelectedId] = useState<number | null>(1);
+const { data, isLoading, isError } = useGetPlacesQuery();
+const places = data ?? [];
 
-  const filteredPlaces =
-    activeCategory === "all"
-      ? aroundTownPlaces
-      : aroundTownPlaces.filter((place) => place.category === activeCategory);
+const [activeCategory, setActiveCategory] = useState<Category>("all");
+const [selectedId, setSelectedId] = useState<number | null>(null);
 
+// Until a place is clicked, the first one is highlighted
+const activeId = selectedId ?? places[0]?.id ?? null;
+
+const filteredPlaces =
+  activeCategory === "all"
+    ? places
+    : places.filter((place) => place.category === activeCategory);
   return (
     <div className="space-y-6 text-neutral-900">
       <div className="pt-1">
@@ -59,6 +63,16 @@ const AroundTownPage = () => {
         ))}
       </div>
 
+      {isLoading && (
+        <p className="font-dm-mono text-xs text-neutral-500">Loading places…</p>
+      )}
+
+      {isError && (
+        <p className="font-dm-sans text-sm text-neutral-700">
+          We couldn't load the places. Please try again.
+        </p>
+      )}
+
       <div className="relative overflow-hidden bg-transparent">
         <img
           src={mapIllustration}
@@ -73,9 +87,9 @@ const AroundTownPage = () => {
             style={{ left: `${place.x}%`, top: `${place.y}%` }}
             className={`absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white text-[10px] font-dm-mono font-bold text-neutral-50 shadow-sm transition ${categoryColor(
               place.category,
-            )} ${selectedId === place.id ? "scale-125" : ""}`}
+            )} ${activeId === place.id ? "scale-125" : ""}`}
           >
-            {place.id}
+            {place.pinNumber}
           </button>
         ))}
       </div>
@@ -96,7 +110,7 @@ const AroundTownPage = () => {
               key={place.id}
               onClick={() => setSelectedId(place.id)}
               className={`rounded-xl border bg-neutral-50 p-4 text-left transition ${
-                selectedId === place.id
+                activeId === place.id
                   ? "border-terracotta-600 shadow-[0_0_0_1px_rgba(160,77,47,0.25)]"
                   : "border-neutral-200 hover:border-neutral-400"
               }`}
@@ -106,14 +120,14 @@ const AroundTownPage = () => {
                   <span
                     className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-dm-mono font-bold text-neutral-50 ${categoryColor(place.category)}`}
                   >
-                    {place.id}
+                    {place.pinNumber}
                   </span>
                   <h3 className="font-dm-sans text-sm font-semibold text-neutral-900">
                     {place.name}
                   </h3>
                 </div>
                 <span className="font-dm-mono text-[8px] uppercase tracking-[0.12em] text-neutral-500">
-                  {place.walkTime}
+                  {place.walkMinutes} min
                 </span>
               </div>
               <p className="font-dm-sans text-sm leading-relaxed text-neutral-600">
