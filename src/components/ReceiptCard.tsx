@@ -7,6 +7,7 @@ import {
   formatWeekday,
 } from "../utils/format"
 import { BOOKING_CODE } from "../constants"
+import Skeleton from "./Skeleton"
 
 const ReceiptCard = () => {
   const { data: booking, isLoading, isError } = useGetBookingQuery(BOOKING_CODE)
@@ -18,9 +19,50 @@ const ReceiptCard = () => {
   return (
     <div className="overflow-hidden rounded-3xl bg-neutral-50 p-6 shadow-xl md:h-108 md:p-8">
       {isLoading && (
-        <p className="font-dm-mono text-sm text-neutral-500">
-          Loading your booking…
-        </p>
+        <div role="status" aria-label="Loading your booking">
+          <div className="flex items-start justify-between">
+            <Skeleton className="h-3 w-16" />
+            <div className="flex flex-col items-end gap-1.5">
+              <Skeleton className="h-3 w-20" />
+              <Skeleton className="h-3 w-14" />
+            </div>
+          </div>
+          <Skeleton className="mt-2 h-7 w-32" />
+
+          <div className="mt-6 flex justify-between">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-8 w-24" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+            <div className="flex flex-col items-end space-y-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-8 w-24" />
+              <Skeleton className="h-3 w-20" />
+            </div>
+          </div>
+
+          <div className="mt-6 space-y-3">
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="flex justify-between">
+                <Skeleton className="h-3.5 w-36" />
+                <Skeleton className="h-3.5 w-14" />
+              </div>
+            ))}
+          </div>
+
+          <hr className="mt-4 border-t border-dashed border-neutral-300" />
+
+          <div className="mt-4 flex items-center justify-between">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-7 w-24" />
+          </div>
+
+          <div className="mt-6 flex items-center justify-between">
+            <Skeleton className="h-3 w-40" />
+            <Skeleton className="h-8 w-24" />
+          </div>
+        </div>
       )}
 
       {isError && (
