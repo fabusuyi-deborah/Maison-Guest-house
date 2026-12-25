@@ -1,93 +1,75 @@
 import { useState, useEffect, useRef } from "react";
-import { initialMessages } from "../types";
-import type { Message } from "../types";
+import { useGetMessagesQuery, useSendMessageMutation } from "../api/bookingApi";
+import { BOOKING_CODE } from "../constants";
+import { formatMessageTime } from "../utils/format";
 
-const getHostReply = (guestMessage: string): string => {
-  const message = guestMessage.toLowerCase();
-
-  if (message.includes("terrace") || message.includes("garden")) {
-    return "Yes, the terrace is open all evening — feel free to enjoy it whenever you like!";
-  }
-
-  if (message.includes("check-in") || message.includes("arrive")) {
-    return "Check-in is from 15:00 — ring the brass bell by the blue door when you arrive.";
-  }
-
-  if (message.includes("wifi") || message.includes("password")) {
-    return "The Wi-Fi network is 'Le Soleil · Guest' — you'll find the password on your Wifi info card.";
-  }
-
-  if (message.includes("breakfast")) {
-    return "Breakfast is served 8–10:30 on the terrace. Let me know if you have any dietary notes!";
-  }
-
-  if (message.includes("thank")) {
-    return "You're so welcome, Lucia. Looking forward to having you!";
-  }
-
-  return "Thanks for your message! I'll get back to you personally soon.";
-};
+const quickMessages = [
+  "What time is check-in?",
+  "What is the Wi-Fi password?",
+  "What time is breakfast?",
+  "Can I use the terrace?",
+];
 
 const MessagesPage = () => {
-  const [messages, setMessages] = useState<Message[]>(() => {
-    const saved = localStorage.getItem("chatMessages");
-    return saved ? JSON.parse(saved) : initialMessages;
+  // Id of the guest message we're waiting on a reply for. While it's set,
+  // we poll for new messages and show the typing indicator.
+  const [sentId, setSentId] = useState<number | null>(null);
+
+  const { data, isLoading, isError } = useGetMessagesQuery(BOOKING_CODE, {
+    pollingInterval: sentId !== null ? 2000 : 0, // 0 = polling off
+    refetchOnMountOrArgChange : true,
   });
+  const [sendMessage, { isLoading: isSending }] = useSendMessageMutation();
 
   const [inputText, setInputText] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   const bottomRef = useRef<HTMLDivElement>(null);
 
+  const messages = data ?? [];
+
+  // Stop waiting once a host message newer than ours shows up.
+  // (Setting state during render, not in an effect, avoids an extra render:
+  // https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes)
+  if (
+    sentId !== null &&
+    messages.some((m) => m.sender === "host" && m.id > sentId)
+  ) {
+    setSentId(null);
+  }
+
+  // Give up waiting if no reply arrives within 15 seconds.
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth",
-    });
-  }, [messages, isTyping]);
+    if (sentId === null) return;
+    const timer = setTimeout(() => setSentId(null), 15000);
+    return () => clearTimeout(timer);
+  }, [sentId]);
 
-  const handleSend = (text?: string) => {
-    const messageToSend = text ?? inputText;
+  // Show "typing" from the moment Send is pressed, not only after the POST
+  // returns.
+  const isTyping = isSending || sentId !== null;
 
-    if (messageToSend.trim() === "" || isTyping) return;
-
-    const guestMessage: Message = {
-      id: crypto.randomUUID(),
-      sender: "guest",
-      text: messageToSend,
-      timestamp: "Just now",
-    };
-
-    setMessages((prev) => [...prev, guestMessage]);
-    setInputText("");
-    setIsTyping(true);
-
-    setTimeout(() => {
-      const hostMessage: Message = {
-        id: crypto.randomUUID(),
-        sender: "host",
-        text: getHostReply(messageToSend),
-        timestamp: "Just now",
-      };
-
-      setMessages((prev) => [...prev, hostMessage]);
-      setIsTyping(false);
-    }, 1500);
-  };
+  const isBusy = isSending || isTyping;
 
   useEffect(() => {
-    localStorage.setItem("chatMessages", JSON.stringify(messages));
-  }, [messages]);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [data, isTyping]);
 
-  const quickMessages = [
-    "What time is check-in?",
-    "What is the Wi-Fi password?",
-    "What time is breakfast?",
-    "Can I use the terrace?",
-  ];
+  const handleSend = async (text?: string) => {
+    const body = (text ?? inputText).trim();
 
-  const handleClearChat = () => {
-    setMessages(initialMessages);
-    localStorage.removeItem("chatMessages");
+    if (body === "" || isBusy) return;
+
+    setSendError("");
+    setInputText(""); // clear right away; the message already shows optimistically
+
+    try {
+      const saved = await sendMessage({ code: BOOKING_CODE, body }).unwrap();
+      setSentId(saved.id);
+    } catch {
+      if (!text) setInputText(body); // give typed text back so it can be resent
+      setSendError("Your message couldn't be sent. Please try again.");
+    }
   };
 
   return (
@@ -103,6 +85,18 @@ const MessagesPage = () => {
 
       {/* Messages */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
+        {isLoading && (
+          <p className="font-dm-mono text-xs text-neutral-500">
+            Loading your conversation…
+          </p>
+        )}
+
+        {isError && !data && (
+          <p className="font-dm-sans text-sm text-neutral-700">
+            We couldn't load your messages. Please try again.
+          </p>
+        )}
+
         {messages.map((message) => (
           <div
             key={message.id}
@@ -118,11 +112,11 @@ const MessagesPage = () => {
               }`}
             >
               <p className="font-dm-sans text-sm leading-relaxed">
-                {message.text}
+                {message.body}
               </p>
 
               <p className="mt-1 text-right font-dm-mono text-[10px] opacity-70">
-                {message.timestamp}
+                {formatMessageTime(message.createdAt)}
               </p>
             </div>
           </div>
@@ -149,13 +143,17 @@ const MessagesPage = () => {
             <button
               key={message}
               onClick={() => handleSend(message)}
-              disabled={isTyping}
+              disabled={isBusy}
               className="shrink-0 rounded-full border border-neutral-300 px-3 py-1.5 font-dm-sans text-xs text-neutral-600 transition hover:border-terracotta-600 hover:text-terracotta-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {message}
             </button>
           ))}
         </div>
+
+        {sendError && (
+          <p className="font-dm-sans text-sm text-terracotta-600">{sendError}</p>
+        )}
 
         {/* Input */}
         <div className="flex w-full gap-2">
@@ -169,28 +167,18 @@ const MessagesPage = () => {
               }
             }}
             placeholder="Type a message..."
-            disabled={isTyping}
+            disabled={isBusy}
             className="min-w-0 flex-1 rounded-full border border-neutral-300 px-4 py-2 font-dm-sans text-sm outline-none focus:border-terracotta-600 disabled:bg-neutral-50"
           />
 
           <button
             onClick={() => handleSend()}
-            disabled={inputText.trim() === "" || isTyping}
+            disabled={inputText.trim() === "" || isBusy}
             className="shrink-0 rounded-full bg-terracotta-600 px-4 py-2 font-dm-sans text-sm text-neutral-50 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 sm:px-5"
           >
             Send
           </button>
-        </div>
-
-        {/* Reset */}
-        <div className="flex justify-center sm:justify-start">
-          <button
-            onClick={handleClearChat}
-            className="font-dm-mono text-xs uppercase tracking-widest text-neutral-500 transition hover:text-terracotta-600"
-          >
-            Reset conversation
-          </button>
-        </div>
+        </div> 
       </div>
     </div>
   );

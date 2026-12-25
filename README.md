@@ -11,7 +11,7 @@ A guest portal for **Maison Soleil**, a small guest house in Cassis, France. It 
 - A **Print receipt** button that opens the browser's print dialog, with a print-friendly layout
 - An **Add to calendar** button that downloads a `.ics` file for the stay dates
 - Info cards for arrival, Wi-Fi and breakfast, with a one-click Wi-Fi password copy and a toast confirmation
-- Live weather for Cassis from the [Open-Meteo API](https://open-meteo.com/)
+- Live weather for Cassis from the [Open-Meteo API](https://open-meteo.com/) 
 
 ### The House (`/the-house`)
 - A spaces gallery on desktop: click a thumbnail to make it the featured image

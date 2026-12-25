@@ -1,63 +1,43 @@
-import { receiptData } from "../types";
+import { useGetBookingQuery, type Booking } from "../api/bookingApi";
+import { BOOKING_CODE } from "../constants";
+
+// "2026-04-25T15:00:00.000Z" -> "20260425T150000"
+const toICSDate = (iso: string): string =>
+  iso.slice(0, 19).replace(/[-:]/g, "");
+
+// The API stores check-in/out as the guest house's local (Cassis) time,
+// so we label them with the Paris time zone and let calendars convert.
+const HOTEL_TIMEZONE = "Europe/Paris";
+
+const generateICS = (booking: Booking): string => {
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Maison Soleil//Booking//EN",
+    "BEGIN:VEVENT",
+    `UID:${booking.confirmationCode}@maison-soleil`,
+    // When this file was created; must be in UTC, hence the trailing "Z"
+    `DTSTAMP:${toICSDate(new Date().toISOString())}Z`,
+    `DTSTART;TZID=${HOTEL_TIMEZONE}:${toICSDate(booking.checkIn)}`,
+    `DTEND;TZID=${HOTEL_TIMEZONE}:${toICSDate(booking.checkOut)}`,
+    "SUMMARY:Stay at Maison Soleil",
+    // Commas must be escaped with a backslash in ICS text
+    "LOCATION:12 Rue des Oliviers\\, Cassis",
+    `DESCRIPTION:Booking confirmed — ${booking.roomName}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+};
 
 const BookingHeader = () => {
-  const formatICSDate = (
-    dateStr: string,
-    timeStr: string,
-    year: string,
-  ): string => {
-    const months: Record<string, string> = {
-      Jan: "01",
-      Feb: "02",
-      Mar: "03",
-      Apr: "04",
-      May: "05",
-      Jun: "06",
-      Jul: "07",
-      Aug: "08",
-      Sep: "09",
-      Oct: "10",
-      Nov: "11",
-      Dec: "12",
-    };
-
-    const [day, monthAbbr] = dateStr.split(" ");
-    const month = months[monthAbbr];
-    const paddedDay = day.padStart(2, "0");
-    const [hours, minutes] = timeStr.split(":");
-
-    return `${year}${month}${paddedDay}T${hours}${minutes}00`;
-  };
-
-  const generateICS = (): string => {
-    const start = formatICSDate(
-      receiptData.checkIn.date,
-      receiptData.checkIn.time,
-      "2026",
-    );
-    const end = formatICSDate(
-      receiptData.checkOut.date,
-      receiptData.checkOut.time,
-      "2026",
-    );
-
-    return [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "BEGIN:VEVENT",
-      `DTSTART:${start}`,
-      `DTEND:${end}`,
-      "SUMMARY:Stay at Maison Soleil",
-      "LOCATION:12 Rue des Oliviers, Cassis",
-      "DESCRIPTION:Booking confirmed \\u2014 La Garrigue",
-      "END:VEVENT",
-      "END:VCALENDAR",
-    ].join("\r\n");
-  };
+  const { data: booking } = useGetBookingQuery(BOOKING_CODE);
 
   const handleAddToCalendar = () => {
-    const icsContent = generateICS();
-    const blob = new Blob([icsContent], { type: "text/calendar" });
+    if (!booking) return;
+
+    const blob = new Blob([generateICS(booking)], {
+      type: "text/calendar;charset=utf-8",
+    });
     const url = URL.createObjectURL(blob);
 
     const link = document.createElement("a");
@@ -67,6 +47,7 @@ const BookingHeader = () => {
 
     URL.revokeObjectURL(url);
   };
+
   return (
     <div className="md:flex justify-between print:hidden">
       <div className="mb-2">
@@ -74,7 +55,10 @@ const BookingHeader = () => {
           BOOKING · CONFIRMED
         </p>
         <h2 className="font-fraunces text-3xl md:text-4xl text-neutral-900">
-          Bienvenue,<span className="italic text-terracotta-600"> Lucia.</span>
+          Bienvenue,
+          {booking && (
+            <span className="italic text-terracotta-600"> {booking.guestName}.</span>
+          )}
         </h2>
       </div>
       <div className="flex items-center gap-3  print:hidden">
@@ -85,8 +69,9 @@ const BookingHeader = () => {
           Print receipt
         </button>
         <button
-          className="text-xs md:text-sm bg-neutral-900 text-neutral-50  px-5 py-2 rounded-full"
+          className="text-xs md:text-sm bg-neutral-900 text-neutral-50  px-5 py-2 rounded-full disabled:opacity-50 disabled:cursor-not-allowed"
           onClick={handleAddToCalendar}
+          disabled={!booking}
         >
           Add to calendar
         </button>
