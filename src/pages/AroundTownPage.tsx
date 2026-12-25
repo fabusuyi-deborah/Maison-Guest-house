@@ -2,6 +2,7 @@ import { useState } from "react";
 import mapIllustration from "../assets/images/around-town-map.svg"
 import { useGetPlacesQuery, type PlaceCategory } from "../api/bookingApi";
 import { Link } from "react-router-dom";
+import Skeleton from "../components/Skeleton";
 
 type Category = "all" | "eat" | "swim" | "walk";
 
@@ -63,10 +64,6 @@ const filteredPlaces =
         ))}
       </div>
 
-      {isLoading && (
-        <p className="font-dm-mono text-xs text-neutral-500">Loading places…</p>
-      )}
-
       {isError && (
         <p className="font-dm-sans text-sm text-neutral-700">
           We couldn't load the places. Please try again.
@@ -104,7 +101,32 @@ const filteredPlaces =
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <div
+          className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3"
+          role={isLoading ? "status" : undefined}
+          aria-label={isLoading ? "Loading places" : undefined}
+        >
+          {isLoading &&
+            Array.from({ length: 6 }, (_, i) => (
+              <div
+                key={i}
+                className="rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+              >
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-6 w-6 rounded-full" />
+                    <Skeleton className="h-4 w-32" />
+                  </div>
+                  <Skeleton className="h-2.5 w-10" />
+                </div>
+                <div className="space-y-2">
+                  <Skeleton className="h-3 w-full" />
+                  <Skeleton className="h-3 w-11/12" />
+                  <Skeleton className="h-3 w-2/3" />
+                </div>
+              </div>
+            ))}
+
           {filteredPlaces.map((place) => (
             <button
               key={place.id}

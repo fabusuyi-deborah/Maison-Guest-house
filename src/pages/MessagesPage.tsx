@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useGetMessagesQuery, useSendMessageMutation } from "../api/bookingApi";
 import { BOOKING_CODE } from "../constants";
 import { formatMessageTime } from "../utils/format";
+import Skeleton from "../components/Skeleton";
 
 const quickMessages = [
   "What time is check-in?",
@@ -86,9 +87,21 @@ const MessagesPage = () => {
       {/* Messages */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
         {isLoading && (
-          <p className="font-dm-mono text-xs text-neutral-500">
-            Loading your conversation…
-          </p>
+          <div
+            role="status"
+            aria-label="Loading your conversation"
+            className="space-y-3"
+          >
+            {/* Alternating host (left) and guest (right) placeholder bubbles */}
+            {["w-56", "w-40", "w-64", "w-32"].map((width, i) => (
+              <div
+                key={i}
+                className={`flex ${i % 2 ? "justify-end" : "justify-start"}`}
+              >
+                <Skeleton className={`h-14 max-w-[85%] rounded-2xl ${width}`} />
+              </div>
+            ))}
+          </div>
         )}
 
         {isError && !data && (

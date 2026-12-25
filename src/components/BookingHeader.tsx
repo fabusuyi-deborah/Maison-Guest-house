@@ -1,5 +1,6 @@
 import { useGetBookingQuery, type Booking } from "../api/bookingApi";
 import { BOOKING_CODE } from "../constants";
+import Skeleton from "./Skeleton";
 
 // "2026-04-25T15:00:00.000Z" -> "20260425T150000"
 const toICSDate = (iso: string): string =>
@@ -30,7 +31,7 @@ const generateICS = (booking: Booking): string => {
 };
 
 const BookingHeader = () => {
-  const { data: booking } = useGetBookingQuery(BOOKING_CODE);
+  const { data: booking, isLoading } = useGetBookingQuery(BOOKING_CODE);
 
   const handleAddToCalendar = () => {
     if (!booking) return;
@@ -58,6 +59,9 @@ const BookingHeader = () => {
           Bienvenue,
           {booking && (
             <span className="italic text-terracotta-600"> {booking.guestName}.</span>
+          )}
+          {isLoading && (
+            <Skeleton className="ml-3 inline-block h-7 w-40 align-middle md:h-8" />
           )}
         </h2>
       </div>
